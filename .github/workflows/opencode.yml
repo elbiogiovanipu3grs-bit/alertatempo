@@ -13,17 +13,23 @@ jobs:
       contains(github.event.comment.body, '/opencode')
     runs-on: ubuntu-latest
     permissions:
-      id-token: write
       contents: write
       pull-requests: write
       issues: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
 
-      - name: Run OpenCode
-        uses: anomalyco/opencode/github@latest
-        with:
-          model: opencode/deepseek-v4.1-flash-free
+      - name: Install OpenCode
+        run: curl -fsSL https://opencode.ai | bash
+
+      - name: Run OpenCode and Reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          export PATH="$HOME/.opencode/bin:$PATH"
+          RESPONSE=$(opencode run -m opencode/deepseek-v4.1-flash-free --auto "$COMMENT_BODY")
+          gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body "$RESPONSE"
